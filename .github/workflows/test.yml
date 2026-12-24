@@ -46,6 +46,10 @@ jobs:
 
       - name: Uninstall
         run: |
-          untypo uninstall --dry-run
+          untypo uninstall -y
           brew uninstall untypo
-          ! command -v untypo
+          hash -r
+          if command -v untypo || brew list --formula | grep -x untypo; then
+            echo "untypo is still installed" >&2
+            exit 1
+          fi
