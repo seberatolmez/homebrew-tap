@@ -46,7 +46,9 @@ jobs:
 
       - name: Uninstall
         run: |
-          untypo uninstall -y
+          untypo uninstall -y | tee uninstall.log
+          grep -q 'brew uninstall untypo' uninstall.log
+          test -L "$(brew --prefix)/bin/untypo"
           brew uninstall untypo
           hash -r
           if command -v untypo || brew list --formula | grep -x untypo; then
