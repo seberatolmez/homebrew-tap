@@ -1,0 +1,51 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  untypo:
+    name: untypo (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm]
+    steps:
+      - name: Put Homebrew on PATH
+        run: |
+          if [ "$(uname -s)" = Linux ]; then
+            if [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
+              NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+            fi
+            echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
+          fi
+
+      - name: Install with the public command
+        run: brew install seberatolmez/tap/untypo
+
+      - name: Formula test, style and audit
+        run: |
+          brew test seberatolmez/tap/untypo
+          brew style seberatolmez/tap/untypo
+          brew audit --strict --online seberatolmez/tap/untypo
+
+      - name: Get the smoke test for the installed version
+        run: |
+          version="$(untypo --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
+          curl -fsSL "https://raw.githubusercontent.com/seberatolmez/untypo/v${version}/scripts/smoke_pty.py" -o smoke_pty.py
+
+      - name: End-to-end check in a real terminal session
+        run: python3 smoke_pty.py --bin "$(command -v untypo)"
+
+      - name: Uninstall
+        run: |
+          untypo uninstall --dry-run
+          brew uninstall untypo
+          ! command -v untypo
