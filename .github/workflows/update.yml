@@ -1,0 +1,68 @@
+name: Update untypo
+
+# Checks for a new untypo release once a day. A new version is tested on every
+# platform first and is committed only if all of them pass.
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-${{ github.ref }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.compare.outputs.tag }}
+      formula_sha: ${{ steps.compare.outputs.formula_sha }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest="$(gh release view -R seberatolmez/untypo --json tagName --jq .tagName)"
+          current="$(grep -oE 'download/v[0-9.]+' Formula/untypo.rb | head -1 | cut -d/ -f2)"
+          echo "tap: $current, latest release: $latest"
+          newest="$(printf '%s\n' "$current" "$latest" | sort -V | tail -1)"
+          if [ "$latest" = "$current" ] || [ "$newest" != "$latest" ]; then
+            echo "Nothing to update."
+            exit 0
+          fi
+          gh release download "$latest" -R seberatolmez/untypo -p SHA256SUMS.txt -D "$RUNNER_TEMP"
+          python3 scripts/update_formula.py "$latest" "$RUNNER_TEMP/SHA256SUMS.txt"
+          git diff
+          echo "tag=$latest" >> "$GITHUB_OUTPUT"
+          echo "formula_sha=$(sha256sum Formula/untypo.rb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: check
+    if: needs.check.outputs.tag != ''
+    uses: ./.github/workflows/test.yml
+    with:
+      tag: ${{ needs.check.outputs.tag }}
+
+  publish:
+    needs: [check, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.check.outputs.tag }}
+      FORMULA_SHA: ${{ needs.check.outputs.formula_sha }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Commit the tested formula
+        run: |
+          gh release download "$TAG" -R seberatolmez/untypo -p SHA256SUMS.txt -D "$RUNNER_TEMP"
+          python3 scripts/update_formula.py "$TAG" "$RUNNER_TEMP/SHA256SUMS.txt"
+          echo "$FORMULA_SHA  Formula/untypo.rb" | sha256sum -c
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "feat: update untypo to ${TAG#v}" Formula/untypo.rb
+          git push origin "HEAD:$GITHUB_REF_NAME"

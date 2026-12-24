@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release to test before the tap is updated to it
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -28,7 +34,26 @@ jobs:
           fi
 
       - name: Install with the public command
+        if: ${{ !inputs.tag }}
         run: brew install seberatolmez/tap/untypo
+
+      - uses: actions/checkout@v5
+        if: ${{ inputs.tag }}
+
+      - name: Install the new version before it is published
+        if: ${{ inputs.tag }}
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          curl -fsSL "https://github.com/seberatolmez/untypo/releases/download/${TAG}/SHA256SUMS.txt" -o "$RUNNER_TEMP/SHA256SUMS.txt"
+          python3 scripts/update_formula.py "$TAG" "$RUNNER_TEMP/SHA256SUMS.txt"
+          brew update
+          brew tap seberatolmez/tap
+          cp Formula/untypo.rb "$(brew --repository seberatolmez/tap)/Formula/untypo.rb"
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          echo "HOMEBREW_NO_AUTO_UPDATE=1" >> "$GITHUB_ENV"
+          brew install seberatolmez/tap/untypo
+          untypo --version | grep -F "${TAG#v}"
 
       - name: Formula test, style and audit
         run: |
