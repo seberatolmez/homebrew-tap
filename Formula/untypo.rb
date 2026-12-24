@@ -8,23 +8,23 @@ class Untypo < Formula
     depends_on "bash"
 
     on_arm do
-      url "https://github.com/seberatolmez/untypo/releases/download/v0.3.1/untypo-darwin-arm64"
-      sha256 "ceb6a351950bd6b0bf2148ab5c16382ffd3470326e5f9ebdd82d9cb9ff2bf905"
+      url "https://github.com/seberatolmez/untypo/releases/download/v0.3.2/untypo-darwin-arm64"
+      sha256 "8cfb4d0e362e79257e4f21dadcfb48c58b8d6c3520b5d2abb0d24c7ae1dc89ff"
     end
     on_intel do
-      url "https://github.com/seberatolmez/untypo/releases/download/v0.3.1/untypo-darwin-x86_64"
-      sha256 "963a0ca900bee980512acbcda41f1c7d8b2f577ab3ee795bc3f128747228be85"
+      url "https://github.com/seberatolmez/untypo/releases/download/v0.3.2/untypo-darwin-x86_64"
+      sha256 "d9a4ee1a9d4323ce7ec39f1a57045237eb48061c8130bc7a662069dec43e41aa"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/seberatolmez/untypo/releases/download/v0.3.1/untypo-linux-aarch64"
-      sha256 "42e7301bbd2459930988a7cd7ba6f36d2b11f2903f82f096907e6db8c009ffa0"
+      url "https://github.com/seberatolmez/untypo/releases/download/v0.3.2/untypo-linux-aarch64"
+      sha256 "e863276732c55753567bfd1c6e0e9da555e410e13d914c165e786dad1ba624d6"
     end
     on_intel do
-      url "https://github.com/seberatolmez/untypo/releases/download/v0.3.1/untypo-linux-x86_64"
-      sha256 "baec923e622736187e48fb63d68c6b04f3c211cd778f7f4c37ef50ce092a548c"
+      url "https://github.com/seberatolmez/untypo/releases/download/v0.3.2/untypo-linux-x86_64"
+      sha256 "0ab16f3a13d8af2feb66998bc53c43c2d47f0ff8812e50c3d7a9a87ddadde870"
     end
   end
 
